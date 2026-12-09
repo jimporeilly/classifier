@@ -15,6 +15,11 @@
 //                            stops on the Mega itself (~1s). Direction is inferred
 //                            from the last F/B sent for that leg - Mega refuses
 //                            with ERR if that leg's position is unknown.
+//   K<leg>                   stop hip <0-5> immediately (coast), clearing its
+//                            assumed position to unknown. For a host-timed
+//                            custom-duration drive (see GUIHandler::runGaitStep's
+//                            leg-4 special case) rather than H<leg>'s fixed
+//                            per-leg mid duration.
 //   M<act>                   timed half-travel ("mid") move for actuator <0-5>
 //                            (~1.25s). Same inferred-direction caveat as H<leg>,
 //                            based on the last E/R sent for that actuator.
@@ -61,6 +66,7 @@ public:
     void moveLegBack(int leg);           // B<leg>
     void moveAllForward();               // FA
     void moveAllBack();                  // BA
+    void stopHip(int leg);               // K<leg> - host-timed early stop
 
     // Timed half-travel ("mid") move. Direction is inferred by the Mega from
     // the last F/B (or E/R) sent for that index - see protocol note above.

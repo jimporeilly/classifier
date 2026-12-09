@@ -66,21 +66,25 @@ int main(int argc, char* argv[]) {
         // Startup homing sequence. No position sensors exist on the Mega
         // side (see mega_stepper_controller.ino), so each step blocks for
         // the full/half travel time before the next command, matching the
-        // Mega's MAX_ACTUATOR_ON_MS/MAX_HIP_ON_MS/HALF_*_ON_MS - this is
+        // Mega's MAX_ACTUATOR_EXTEND_ON_MS/MAX_ACTUATOR_RETRACT_ON_MS/
+        // MAX_HIP_ON_MS/HALF_*_ON_MS - this is
         // what lets actuatorLastDir/hipLastDir be trusted when the mid
         // moves below infer their direction.
         //
-        // Step 1: all feet (extend/retract actuators) retract.
-        // Step 2: hips (swing/pivot) - Hip0/1 forward, Hip4/5 back, and
-        // Hip2/3 also driven back (bundled with 4/5) purely to give them a
-        // known starting stop for their mid move next - avoids a pointless
-        // full back-then-forward cycle on 2/3.
-        // Step 3: Hip2/3 to mid.
+        // Step 1: all feet retract, then extend, to a known full-extend
+        // stop (actuatorLastDir).
+        // Step 2: hips (swing/pivot) driven to a known stop - Hip0/1
+        // forward, Hip2/3/4/5 back - purely to establish hipLastDir so the
+        // mid move below can infer direction.
+        // Step 3: all hips to mid.
         std::cout << "[main] Running startup homing sequence..." << std::endl;
         steppers.setMotorsEnabled(true);
 
         steppers.retractAllActuators();  // all feet retract
-        std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(2500));
+
+        steppers.extendAllActuators();  // all feet extend
+        std::this_thread::sleep_for(std::chrono::milliseconds(2500));
 
         steppers.moveLegForward(0);  // Hip0 forward
         steppers.moveLegForward(1);  // Hip1 forward
@@ -90,9 +94,10 @@ int main(int argc, char* argv[]) {
         steppers.moveLegBack(5);     // Hip5 back
         std::this_thread::sleep_for(std::chrono::milliseconds(2500));
 
-        steppers.moveLegToMid(2);
-        steppers.moveLegToMid(3);
-        std::this_thread::sleep_for(std::chrono::milliseconds(1200));
+        for (int leg = 0; leg < StepperController::kNumLegs; leg++) {
+            steppers.moveLegToMid(leg);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1080));
 
         std::cout << "[main] Homing sequence complete." << std::endl;
     }

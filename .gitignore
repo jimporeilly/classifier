@@ -33,3 +33,10 @@ Thumbs.db
 
 # Secrets
 token.txt
+token
+
+# Secondary CMake build dir
+build-cmake/
+
+# Local pre-edit backups of tracked sources (git history covers these once committed)
+src/old/

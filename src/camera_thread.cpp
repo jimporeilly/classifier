@@ -130,6 +130,13 @@ void CameraThread::run() {
             continue;
         }
 
+        // Both CSI sensors are mounted physically upside-down on the rig, so
+        // flip each frame individually (not the stitched pair - rotating
+        // the concatenated image 180 would also swap which side is left vs
+        // right) before stitching.
+        cv::rotate(left_frame, left_frame, cv::ROTATE_180);
+        cv::rotate(right_frame, right_frame, cv::ROTATE_180);
+
         // Match heights defensively before stitching (should already be equal
         // since both pipelines request the same output size).
         if (left_frame.rows != right_frame.rows) {

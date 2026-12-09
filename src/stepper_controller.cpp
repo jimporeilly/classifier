@@ -43,6 +43,15 @@ StepperController::StepperController(const std::string& port,
 }
 
 StepperController::~StepperController() {
+    // Leave the rig safe on exit: stop all actuators, then disarm. The
+    // firmware's OFF stops the hips but not the actuators, hence SA first.
+    // tcdrain() makes sure both commands reach the Mega before close().
+    if (fd_ >= 0) {
+        sendCommand("SA");
+        sendCommand("OFF");
+        tcdrain(fd_);
+        if (state_) state_->steppers_enabled = false;
+    }
     running_ = false;
     if (read_thread_.joinable()) read_thread_.join();
     if (fd_ >= 0) close(fd_);
@@ -111,6 +120,11 @@ void StepperController::moveLegBack(int leg) {
 
 void StepperController::moveAllForward() { sendCommand("FA"); }
 void StepperController::moveAllBack() { sendCommand("BA"); }
+
+void StepperController::stopHip(int leg) {
+    if (!isValidIndex(leg)) return;
+    sendCommand("K" + std::to_string(leg));
+}
 
 void StepperController::moveLegToMid(int leg) {
     if (!isValidIndex(leg)) return;
